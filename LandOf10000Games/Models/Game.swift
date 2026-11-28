@@ -29,6 +29,8 @@ struct Game: Identifiable, Hashable {
     let webLink: URL?
     /// ESPN app deep link (`sportscenter://…`), tried on Apple TV.
     let appLink: URL?
+    /// MLB's game ID, used to open this game in the MLB app.
+    var mlbGamePk: Int? = nil
 
     /// Streaming apps that carry this game, best guess first.
     var watchApps: [StreamingApp] {
@@ -41,7 +43,14 @@ struct Game: Identifiable, Hashable {
         let channels = networks
             .filter { StreamingApp.app(forNetwork: $0) == app }
             .compactMap(StreamingApp.channelLink(forNetwork:))
-        let gamePage = app == .espn ? [appLink].compactMap { $0 } : []
+        var gamePage = app == .espn ? [appLink].compactMap { $0 } : []
+        if app == .mlb, let pk = mlbGamePk {
+            // Same link format Apple's TV app uses to hand a game to the MLB app.
+            gamePage.append(URL(string: "mlbatbat://mlbtv?gamepk=\(pk)")!)
+            #if !os(tvOS)
+            gamePage.append(URL(string: "https://www.mlb.com/tv/g\(pk)")!)
+            #endif
+        }
         // Before the game starts, the channel is showing something else, so prefer
         // ESPN's game page (it has a Watch button once the game is on).
         let preferred = isLive ? channels + gamePage : gamePage + channels

@@ -15,7 +15,12 @@ struct ESPNService {
         }
         var seen = Set<String>()
         let unique = games.filter { seen.insert($0.id).inserted }.sorted { $0.date < $1.date }
-        return Array(unique.prefix(limit))
+        var upcoming = Array(unique.prefix(limit))
+        if let mlbTeamID = team.mlbTeamID,
+           let withIDs = try? await MLBService(session: session).attachGameIDs(to: upcoming, mlbTeamID: mlbTeamID) {
+            upcoming = withIDs
+        }
+        return upcoming
     }
 
     private func games(from url: URL, team: Team) async throws -> [Game] {

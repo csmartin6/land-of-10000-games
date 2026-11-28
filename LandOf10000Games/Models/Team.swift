@@ -20,6 +20,8 @@ struct Team: Identifiable, Hashable {
     let espnTeamID: String
     /// Other competitions to pull games from (cups, Europe), e.g. "soccer/uefa.champions".
     var extraCompetitions: [String] = []
+    /// MLB Stats API team ID, for opening games in the MLB app.
+    var mlbTeamID: Int? = nil
 
     /// SF Symbol for the sport.
     var sportSymbol: String {
@@ -48,7 +50,7 @@ extension Team {
         Team(id: "vikings", name: "Vikings", sport: "NFL", region: .minnesota,
              espnSportPath: "football/nfl", espnTeamID: "min"),
         Team(id: "twins", name: "Twins", sport: "MLB", region: .minnesota,
-             espnSportPath: "baseball/mlb", espnTeamID: "min"),
+             espnSportPath: "baseball/mlb", espnTeamID: "min", mlbTeamID: 142),
         Team(id: "timberwolves", name: "Timberwolves", sport: "NBA", region: .minnesota,
              espnSportPath: "basketball/nba", espnTeamID: "min"),
         Team(id: "wild", name: "Wild", sport: "NHL", region: .minnesota,
