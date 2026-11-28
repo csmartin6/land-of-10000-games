@@ -17,8 +17,24 @@ struct StreamingApp: Identifiable, Hashable {
     var appStoreURL: URL { URL(string: "https://apps.apple.com/us/app/id\(appStoreID)")! }
 
     /// URLs to try, in order. `preferred` (e.g. a game-specific deep link) goes first.
+    /// Web addresses the app claims as universal links, so opening them (app-only)
+    /// launches the app. Needed on Apple TV, where e.g. HBO Max has no working URL
+    /// scheme. Confirmed on a real Apple TV except ESPN's.
+    private var universalLinks: [String] {
+        switch id {
+        case "hbomax": ["https://play.hbomax.com/"]
+        case "peacock": ["https://www.peacocktv.com/watch/home"]
+        case "prime": ["https://app.primevideo.com/"]
+        case "netflix": ["https://www.netflix.com/browse"]
+        case "espn": ["https://www.espn.com/watch/"]
+        default: []
+        }
+    }
+
+    /// URLs to try, in order. The last one is the fallback (App Store page on Apple TV,
+    /// website on iPhone/iPad) and is opened normally; the rest only open an app.
     func candidateURLs(preferred: [URL] = []) -> [URL] {
-        var urls = preferred + urlSchemes.compactMap(URL.init(string:))
+        var urls = preferred + universalLinks.compactMap(URL.init(string:)) + urlSchemes.compactMap(URL.init(string:))
         #if os(tvOS)
         urls.append(appStoreURL)
         #else

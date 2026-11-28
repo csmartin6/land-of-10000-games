@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// A button that opens the streaming app carrying a game.
 ///
@@ -7,7 +8,6 @@ struct WatchButton<Label: View>: View {
     let game: Game
     @ViewBuilder let label: () -> Label
 
-    @Environment(\.openURL) private var openURL
     @State private var choosingApp = false
     @State private var failedApp: String?
 
@@ -45,16 +45,24 @@ struct WatchButton<Label: View>: View {
         #if os(tvOS)
         let urls = [game.appLink].compactMap { $0 } + StreamingApp.espn.candidateURLs()
         #else
-        let urls = [game.webLink, game.appLink].compactMap { $0 }
+        // ESPN app first; the web page (last) is the fallback in Safari.
+        let urls = [game.appLink, game.webLink].compactMap { $0 }
         #endif
         tryOpen(urls) { failedApp = "ESPN" }
     }
 
-    /// Tries each URL until one opens.
+    /// Tries each URL until one opens. Web links are opened as universal links only
+    /// (handed to the app that claims them) — Apple TV has no browser, so opening them
+    /// normally just fails. Only the last URL, the fallback, is opened normally.
     private func tryOpen(_ urls: [URL], onFailure: @escaping () -> Void) {
-        guard let url = urls.first else { return onFailure() }
-        openURL(url) { accepted in
-            if !accepted { tryOpen(Array(urls.dropFirst()), onFailure: onFailure) }
+        Task { @MainActor in
+            for (index, url) in urls.enumerated() {
+                let isWeb = url.scheme == "https" || url.scheme == "http"
+                let appOnly = isWeb && index < urls.count - 1
+                let options: [UIApplication.OpenExternalURLOptionsKey: Any] = appOnly ? [.universalLinksOnly: true] : [:]
+                if await UIApplication.shared.open(url, options: options) { return }
+            }
+            onFailure()
         }
     }
 }
