@@ -13,6 +13,9 @@ struct ContentView: View {
             Tab("Calendar", systemImage: "calendar") {
                 CalendarView(model: model)
             }
+            Tab("Standings", systemImage: "list.number") {
+                StandingsView(model: model)
+            }
         }
         .task { await model.refresh() }
         .onChange(of: scenePhase) { _, phase in
@@ -99,7 +102,13 @@ enum Layout {
     static let sectionSpacing: CGFloat = 60
     static let gridSpacing: CGFloat = 48
     static let cardMinWidth: CGFloat = 480
+    static let standingsMinWidth: CGFloat = 820
+    static let standingsLogo: CGFloat = 36
+    static let cellSpacing: CGFloat = 28
     #else
+    static let standingsMinWidth: CGFloat = 340
+    static let standingsLogo: CGFloat = 20
+    static let cellSpacing: CGFloat = 12
     static let padding: CGFloat = 16
     static let sectionSpacing: CGFloat = 32
     static let gridSpacing: CGFloat = 16

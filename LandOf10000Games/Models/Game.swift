@@ -6,6 +6,20 @@ struct Game: Identifiable, Hashable {
     let team: Team
     let opponent: String
     let opponentLogo: URL?
+    /// Logo of the followed team (Vikings, Illini, …).
+    let teamLogo: URL?
+    /// Competition from ESPN, e.g. "UEFA Champions League" (nil for most US leagues).
+    let competition: String?
+
+    /// League/competition label for this game: the cup or European competition
+    /// when it differs from the team's main league, otherwise the team's sport.
+    var competitionLabel: String {
+        guard let competition, !competition.isEmpty,
+              competition.caseInsensitiveCompare(team.sport) != .orderedSame,
+              team.espnSportPath.hasPrefix("soccer/")
+        else { return team.sport }
+        return competition
+    }
     let isHome: Bool
     let date: Date
     let isLive: Bool

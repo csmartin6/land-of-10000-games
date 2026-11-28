@@ -52,15 +52,13 @@ private struct CalendarRow: View {
                 }
                 .frame(width: timeWidth, alignment: .leading)
 
-                TeamLogo(url: game.opponentLogo, size: logoSize)
+                Matchup(game: game, logoSize: logoSize)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(game.team.name) \(game.matchup)")
                         .font(.headline)
                         .lineLimit(2)
-                    Text(game.team.sport)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    SportLabel(team: game.team, competition: game.competitionLabel)
                     WatchLine(game: game)
                 }
                 Spacer(minLength: 0)
@@ -82,9 +80,9 @@ private struct CalendarRow: View {
 
     private var logoSize: CGFloat {
         #if os(tvOS)
-        64
+        56
         #else
-        32
+        26
         #endif
     }
 }

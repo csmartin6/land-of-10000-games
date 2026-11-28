@@ -1,40 +1,60 @@
 import Foundation
 import Observation
 
-/// Loads every followed team's schedule and exposes what the UI shows.
+/// Loads every followed team's schedule and standings and exposes what the UI shows.
 @Observable
 @MainActor
 final class ScheduleModel {
     private(set) var gamesByTeam: [Team.ID: [Game]] = [:]
+    private(set) var standingsByTeam: [Team.ID: Standings] = [:]
     private(set) var failedTeams: Set<Team.ID> = []
     private(set) var isLoading = false
     private(set) var lastUpdated: Date?
-
-    private let service = ESPNService()
 
     func refresh() async {
         guard !isLoading else { return }
         isLoading = true
         defer { isLoading = false }
 
-        let service = self.service
+        async let games = Self.loadGames()
+        async let standings = Self.loadStandings()
+        let (loadedGames, failed) = await games
+        let loadedStandings = await standings
+
+        gamesByTeam = loadedGames
+        failedTeams = failed
+        // Keep previous standings for any league that failed this time.
+        standingsByTeam.merge(loadedStandings) { _, new in new }
+        lastUpdated = .now
+    }
+
+    private nonisolated static func loadGames() async -> ([Team.ID: [Game]], Set<Team.ID>) {
+        let service = ESPNService()
         var games: [Team.ID: [Game]] = [:]
         var failed: Set<Team.ID> = []
-
         await withTaskGroup(of: (Team.ID, [Game]?).self) { group in
             for team in Team.all {
-                group.addTask {
-                    (team.id, try? await service.upcomingGames(for: team, limit: 25))
-                }
+                group.addTask { (team.id, try? await service.upcomingGames(for: team, limit: 25)) }
             }
             for await (teamID, result) in group {
                 if let result { games[teamID] = result } else { failed.insert(teamID) }
             }
         }
+        return (games, failed)
+    }
 
-        gamesByTeam = games
-        failedTeams = failed
-        lastUpdated = .now
+    private nonisolated static func loadStandings() async -> [Team.ID: Standings] {
+        let service = StandingsService()
+        var standings: [Team.ID: Standings] = [:]
+        await withTaskGroup(of: (Team.ID, Standings?).self) { group in
+            for team in Team.all {
+                group.addTask { (team.id, (try? await service.standings(for: team)) ?? nil) }
+            }
+            for await (teamID, result) in group {
+                if let result { standings[teamID] = result }
+            }
+        }
+        return standings
     }
 
     /// Each team's next game in a region, soonest first.
@@ -58,5 +78,9 @@ final class ScheduleModel {
         Team.all.filter {
             $0.region == region && gamesByTeam[$0.id]?.isEmpty == true
         }
+    }
+
+    func isIdle(_ team: Team) -> Bool {
+        gamesByTeam[team.id]?.isEmpty == true
     }
 }

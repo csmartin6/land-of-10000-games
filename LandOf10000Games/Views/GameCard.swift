@@ -6,12 +6,10 @@ struct GameCard: View {
     var body: some View {
         WatchButton(game: game) {
             HStack(spacing: 16) {
-                TeamLogo(url: game.opponentLogo, size: logoSize)
+                Matchup(game: game, logoSize: logoSize)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(game.team.name) · \(game.team.sport)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    SportLabel(team: game.team, competition: game.competitionLabel)
                     Text(game.matchup)
                         .font(.headline)
                         .lineLimit(2)
@@ -40,10 +38,39 @@ struct GameCard: View {
 
     private var logoSize: CGFloat {
         #if os(tvOS)
-        96
+        80
         #else
-        48
+        40
         #endif
+    }
+}
+
+/// Followed team's logo, "vs"/"@", opponent's logo.
+struct Matchup: View {
+    let game: Game
+    let logoSize: CGFloat
+
+    var body: some View {
+        HStack(spacing: logoSize * 0.15) {
+            TeamLogo(url: game.teamLogo, size: logoSize)
+            Text(game.isHome ? "vs" : "@")
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+            TeamLogo(url: game.opponentLogo, size: logoSize)
+        }
+    }
+}
+
+/// Sport icon + "Vikings · NFL" (or the game's cup/European competition).
+struct SportLabel: View {
+    let team: Team
+    var competition: String? = nil
+
+    var body: some View {
+        Label("\(team.name) · \(competition ?? team.sport)", systemImage: team.sportSymbol)
+            .font(.caption.bold())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
     }
 }
 

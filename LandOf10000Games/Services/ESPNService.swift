@@ -4,18 +4,28 @@ import Foundation
 struct ESPNService {
     var session: URLSession = .shared
 
-    /// Upcoming and live games for a team, soonest first.
+    /// Upcoming and live games for a team across all its competitions, soonest first.
+    /// The main league must load; extra competitions (cups, Europe) are best-effort.
     func upcomingGames(for team: Team, limit: Int = 5) async throws -> [Game] {
-        let (data, response) = try await session.data(from: team.scheduleURL)
+        var games = try await games(from: team.scheduleURL(for: team.espnSportPath), team: team)
+        for path in team.extraCompetitions {
+            if let more = try? await self.games(from: team.scheduleURL(for: path), team: team) {
+                games += more
+            }
+        }
+        var seen = Set<String>()
+        let unique = games.filter { seen.insert($0.id).inserted }.sorted { $0.date < $1.date }
+        return Array(unique.prefix(limit))
+    }
+
+    private func games(from url: URL, team: Team) async throws -> [Game] {
+        let (data, response) = try await session.data(from: url)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw URLError(.badServerResponse)
         }
         let schedule = try JSONDecoder().decode(ScheduleResponse.self, from: data)
         let ourTeamID = schedule.team?.id
-        let games = schedule.events
-            .compactMap { Self.game(from: $0, team: team, ourTeamID: ourTeamID) }
-            .sorted { $0.date < $1.date }
-        return Array(games.prefix(limit))
+        return schedule.events.compactMap { Self.game(from: $0, team: team, ourTeamID: ourTeamID) }
     }
 
     private static func game(from event: Event, team: Team, ourTeamID: String?) -> Game? {
@@ -46,6 +56,8 @@ struct ESPNService {
             team: team,
             opponent: them?.team.displayName ?? event.name,
             opponentLogo: them?.team.logos?.first.flatMap { URL(string: $0.href) },
+            teamLogo: us?.team.logos?.first.flatMap { URL(string: $0.href) },
+            competition: event.league?.abbreviation ?? event.league?.name,
             isHome: isHome,
             date: date,
             isLive: state == "in",
@@ -82,6 +94,12 @@ private struct Event: Decodable {
     let name: String
     let links: [Link]?
     let competitions: [Competition]
+    let league: League?
+
+    struct League: Decodable {
+        let name: String?
+        let abbreviation: String?
+    }
 
     struct Link: Decodable {
         let rel: [String]

@@ -63,7 +63,7 @@ extension StreamingApp {
         (.espn, ["abc", "secn", "accn", "sec network", "acc network", "longhorn network"], ["espn"]),
         (.foxOne, ["btn", "big ten network"], ["fox", "fs1", "fs2"]),
         (.paramountPlus, [], ["cbs", "paramount"]),
-        (.peacock, ["usa", "usa net", "usa network"], ["nbc", "peacock"]),
+        (.peacock, ["usa", "usa net", "usa network", "universo"], ["nbc", "peacock", "telemundo"]),
         (.hboMax, ["tnt", "trutv", "tbs", "max", "hbo max", "tnt sports"], []),
         // MINNHL = Minnesota Wild local broadcasts, which stream on Prime Video.
         (.primeVideo, ["prime", "amazon", "minnhl"], ["prime video", "amazon prime"]),
