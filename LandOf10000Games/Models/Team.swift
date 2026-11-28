@@ -22,6 +22,10 @@ struct Team: Identifiable, Hashable {
     var extraCompetitions: [String] = []
     /// MLB Stats API team ID, for opening games in the MLB app.
     var mlbTeamID: Int? = nil
+    /// Where the team's local (non-national) games stream. Used only as a last resort:
+    /// national broadcasts are exclusive, and games listing only the opponent's local
+    /// channel fall back to it.
+    var localApp: StreamingApp? = nil
 
     /// SF Symbol for the sport.
     var sportSymbol: String {
@@ -50,11 +54,11 @@ extension Team {
         Team(id: "vikings", name: "Vikings", sport: "NFL", region: .minnesota,
              espnSportPath: "football/nfl", espnTeamID: "min"),
         Team(id: "twins", name: "Twins", sport: "MLB", region: .minnesota,
-             espnSportPath: "baseball/mlb", espnTeamID: "min", mlbTeamID: 142),
+             espnSportPath: "baseball/mlb", espnTeamID: "min", mlbTeamID: 142, localApp: .mlb),
         Team(id: "timberwolves", name: "Timberwolves", sport: "NBA", region: .minnesota,
-             espnSportPath: "basketball/nba", espnTeamID: "min"),
+             espnSportPath: "basketball/nba", espnTeamID: "min", localApp: .dazn),
         Team(id: "wild", name: "Wild", sport: "NHL", region: .minnesota,
-             espnSportPath: "hockey/nhl", espnTeamID: "min"),
+             espnSportPath: "hockey/nhl", espnTeamID: "min", localApp: .primeVideo),
         Team(id: "lynx", name: "Lynx", sport: "WNBA", region: .minnesota,
              espnSportPath: "basketball/wnba", espnTeamID: "min"),
         Team(id: "united", name: "Minnesota United", sport: "MLS", region: .minnesota,

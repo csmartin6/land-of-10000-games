@@ -33,8 +33,15 @@ struct Game: Identifiable, Hashable {
     var mlbGamePk: Int? = nil
 
     /// Streaming apps that carry this game, best guess first.
+    ///
+    /// The team's local app (e.g. DAZN for the Timberwolves) is a last resort: if a
+    /// national app carries the game, the local feed isn't available, and if no known
+    /// app is listed (only the opponent's local channel), the local app is used.
     var watchApps: [StreamingApp] {
-        StreamingApp.apps(forNetworks: networks)
+        let listed = StreamingApp.apps(forNetworks: networks)
+        guard let local = team.localApp else { return listed }
+        let national = listed.filter { $0 != local }
+        return national.isEmpty ? [local] : national
     }
 
     /// URLs to try for an app, most specific first:
