@@ -42,7 +42,7 @@ extension StreamingApp {
                                      website: "https://play.hbomax.com", appStoreID: 1666653815)
     static let primeVideo = StreamingApp(id: "prime", name: "Prime Video", urlSchemes: ["aiv://", "primevideo://"],
                                          website: "https://www.primevideo.com", appStoreID: 545519333)
-    static let dazn = StreamingApp(id: "dazn", name: "DAZN", urlSchemes: ["dazn://"],
+    static let dazn = StreamingApp(id: "dazn", name: "DAZN", urlSchemes: ["open.dazn.com://", "dazn://"],
                                    website: "https://www.dazn.com", appStoreID: 1129523589)
     static let youTubeTV = StreamingApp(id: "youtubetv", name: "YouTube TV", urlSchemes: ["youtubetv://"],
                                         website: "https://tv.youtube.com", appStoreID: 1193350206)
@@ -52,7 +52,7 @@ extension StreamingApp {
                                       website: "https://tv.apple.com", appStoreID: 1174078549)
     static let mlb = StreamingApp(id: "mlb", name: "MLB", urlSchemes: ["mlbatbat://"],
                                   website: "https://www.mlb.com/tv", appStoreID: 493619333)
-    static let nba = StreamingApp(id: "nba", name: "NBA", urlSchemes: ["nbaapp://", "gametime://"],
+    static let nba = StreamingApp(id: "nba", name: "NBA", urlSchemes: ["gametime://"],
                                   website: "https://www.nba.com/watch", appStoreID: 484672289)
     static let nfl = StreamingApp(id: "nfl", name: "NFL", urlSchemes: ["nflmobile://", "nfl://"],
                                   website: "https://www.nfl.com/plus", appStoreID: 389781154)
@@ -75,6 +75,32 @@ extension StreamingApp {
         (.nba, ["nba tv"], ["nba league pass"]),
         (.nfl, ["nfl net", "nfl network", "nfl+", "nfl plus"], []),
     ]
+
+    /// Deep link straight to a network's live stream, for TV networks whose app supports it.
+    ///
+    /// Confirmed formats (from Apple TV app sports data): `showWatchStream?playChannel=espn1`
+    /// and `…=sec` for ESPN, `foxone://channel/fs1` for FOX One. The other channel names
+    /// follow the same pattern; if one is wrong, the app still opens via the fallbacks.
+    static func channelLink(forNetwork network: String) -> URL? {
+        let espn = "sportscenter://x-callback-url/showWatchStream?playChannel="
+        let fox = "foxone://channel/"
+        let link: String? = switch network.lowercased().trimmingCharacters(in: .whitespaces) {
+        case "espn": espn + "espn1"
+        case "espn2": espn + "espn2"
+        case "espnu": espn + "espnu"
+        case "espnews": espn + "espnews"
+        case "espn deportes": espn + "espndeportes"
+        case "sec network", "secn": espn + "sec"
+        case "acc network", "accn": espn + "acc"
+        case "fox": fox + "fox"
+        case "fs1": fox + "fs1"
+        case "fs2": fox + "fs2"
+        case "btn", "big ten network": fox + "btn"
+        case "fox deportes": fox + "foxdeportes"
+        default: nil
+        }
+        return link.flatMap(URL.init(string:))
+    }
 
     static func app(forNetwork network: String) -> StreamingApp? {
         let name = network.lowercased().trimmingCharacters(in: .whitespaces)

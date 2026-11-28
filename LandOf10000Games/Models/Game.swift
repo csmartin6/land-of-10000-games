@@ -35,9 +35,17 @@ struct Game: Identifiable, Hashable {
         StreamingApp.apps(forNetworks: networks)
     }
 
-    /// URLs to try for an app; for ESPN, start with the deep link to this exact game.
+    /// URLs to try for an app, most specific first:
+    /// the network's live channel (when live), ESPN's page for this game, then the app itself.
     func candidateURLs(for app: StreamingApp) -> [URL] {
-        app == .espn ? app.candidateURLs(preferred: [appLink].compactMap { $0 }) : app.candidateURLs()
+        let channels = networks
+            .filter { StreamingApp.app(forNetwork: $0) == app }
+            .compactMap(StreamingApp.channelLink(forNetwork:))
+        let gamePage = app == .espn ? [appLink].compactMap { $0 } : []
+        // Before the game starts, the channel is showing something else, so prefer
+        // ESPN's game page (it has a Watch button once the game is on).
+        let preferred = isLive ? channels + gamePage : gamePage + channels
+        return app.candidateURLs(preferred: preferred)
     }
 
     var matchup: String {
