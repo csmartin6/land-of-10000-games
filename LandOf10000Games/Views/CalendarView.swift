@@ -19,7 +19,7 @@ struct CalendarView: View {
                 }
                 LoadErrorNote(model: model)
             }
-            .navigationTitle("Calendar")
+            .screenTitle("Calendar")
             #if os(iOS)
             .refreshable { await model.refresh() }
             #endif

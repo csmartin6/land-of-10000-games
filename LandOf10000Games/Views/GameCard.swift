@@ -24,8 +24,10 @@ struct GameCard: View {
                 Spacer(minLength: 0)
             }
             .padding()
+            #if os(tvOS)
+            .frame(maxWidth: .infinity, minHeight: 270, alignment: .leading) // even rows
+            #else
             .frame(maxWidth: .infinity, alignment: .leading)
-            #if !os(tvOS)
             .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
             #endif
         }
