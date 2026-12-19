@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Root view: "Next Up" and "Calendar" tabs sharing one schedule model.
+/// Root view: your teams' games, calendar and standings, plus games around the world.
 struct ContentView: View {
     @State private var model = ScheduleModel()
     @Environment(\.scenePhase) private var scenePhase
@@ -15,6 +15,9 @@ struct ContentView: View {
             }
             Tab("Standings", systemImage: "list.number") {
                 StandingsView(model: model)
+            }
+            Tab("World", systemImage: "globe.americas.fill") {
+                WorldMapView()
             }
         }
         .task { await model.refresh() }

@@ -21,3 +21,9 @@ Edit the list in `LandOf10000Games/Models/Team.swift`.
 1. Open `LandOf10000Games.xcodeproj` in Xcode 27+.
 2. Select the LandOf10000Games target → Signing & Capabilities → choose your Team (your Apple ID).
 3. Pick an iPhone, iPad, or Apple TV (simulator or device) in the toolbar and press ⌘R.
+
+## World map
+The **World** tab maps games everywhere, filtered by day (live now, today, tomorrow, this week), sport, and the streaming apps you have.
+- Games come from ESPN's scoreboards, one league and day at a time (`Services/WorldService.swift`). ESPN refuses clients that ask too fast, so it loads a few at once.
+- City positions are in `Resources/places.tsv` (from Wikidata, CC0). Anything missing is looked up with Apple's geocoder and remembered.
+- ESPN lists no US channel for rugby and cricket, so "Usually on RugbyPass TV / Willow" comes from who holds the rights (`WorldGame.usualApp`). Update it when rights change.

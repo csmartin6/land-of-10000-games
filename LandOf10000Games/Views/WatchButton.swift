@@ -1,23 +1,69 @@
 import SwiftUI
 import UIKit
 
+/// What a `WatchButton` needs to know about a game.
+struct WatchTarget {
+    let title: String
+    let apps: [StreamingApp]
+    /// Links to try for an app, most specific first.
+    let urls: (StreamingApp) -> [URL]
+    let appLink: URL?
+    let webLink: URL?
+    /// Whether ESPN's page for the game is worth offering when there's no streaming app.
+    var offersGamePage = true
+
+    init(_ game: Game) {
+        title = "\(game.team.name) \(game.matchup)"
+        apps = game.watchApps
+        urls = { game.candidateURLs(for: $0) }
+        appLink = game.appLink
+        webLink = game.webLink
+    }
+
+    init(_ game: WorldGame) {
+        title = game.title
+        apps = game.watchApps
+        urls = { app in
+            // While it's on, go straight to the channel where possible.
+            let channels = game.isLive
+                ? game.networks.filter { StreamingApp.app(forNetwork: $0) == app }.compactMap(StreamingApp.channelLink(forNetwork:)) : []
+            return app.candidateURLs(preferred: channels)
+        }
+        appLink = nil
+        webLink = game.webLink
+        #if os(tvOS)
+        offersGamePage = false // it's a web page, and Apple TV has no browser
+        #endif
+    }
+}
+
 /// A button that opens the streaming app carrying a game.
 ///
 /// One app: opens it. Several: asks which. None known: opens the ESPN game page.
 struct WatchButton<Label: View>: View {
-    let game: Game
+    let target: WatchTarget
     @ViewBuilder let label: () -> Label
+
+    init(game: Game, @ViewBuilder label: @escaping () -> Label) {
+        self.init(target: WatchTarget(game), label: label)
+    }
+
+    init(target: WatchTarget, @ViewBuilder label: @escaping () -> Label) {
+        self.target = target
+        self.label = label
+    }
 
     @State private var choosingApp = false
     @State private var failedApp: String?
+    @State private var hasNoApp = false
 
     var body: some View {
         Button(action: watch, label: label)
-            .confirmationDialog("Watch \(game.team.name) \(game.matchup)", isPresented: $choosingApp, titleVisibility: .visible) {
-                ForEach(game.watchApps) { app in
+            .confirmationDialog("Watch \(target.title)", isPresented: $choosingApp, titleVisibility: .visible) {
+                ForEach(target.apps) { app in
                     Button(app.name) { open(app) }
                 }
-                Button("ESPN Game Page") { openGamePage() }
+                if target.offersGamePage { Button("ESPN Game Page") { openGamePage() } }
             }
             .alert("Couldn't open \(failedApp ?? "the app")", isPresented: Binding(
                 get: { failedApp != nil }, set: { if !$0 { failedApp = nil } }
@@ -26,27 +72,32 @@ struct WatchButton<Label: View>: View {
             } message: {
                 Text("Make sure it's installed and you're signed in.")
             }
+            .alert("No app listed", isPresented: $hasNoApp) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("There's no US streaming app listed for \(target.title).")
+            }
     }
 
     private func watch() {
-        switch game.watchApps.count {
-        case 0: openGamePage()
-        case 1: open(game.watchApps[0])
+        switch target.apps.count {
+        case 0: if target.offersGamePage { openGamePage() } else { hasNoApp = true }
+        case 1: open(target.apps[0])
         default: choosingApp = true
         }
     }
 
     private func open(_ app: StreamingApp) {
-        tryOpen(game.candidateURLs(for: app)) { failedApp = app.name }
+        tryOpen(target.urls(app)) { failedApp = app.name }
     }
 
     /// No known streaming app: show the game in ESPN (web on iPhone/iPad, ESPN app on Apple TV).
     private func openGamePage() {
         #if os(tvOS)
-        let urls = [game.appLink].compactMap { $0 } + StreamingApp.espn.candidateURLs()
+        let urls = [target.appLink].compactMap { $0 } + StreamingApp.espn.candidateURLs()
         #else
         // ESPN app first; the web page (last) is the fallback in Safari.
-        let urls = [game.appLink, game.webLink].compactMap { $0 }
+        let urls = [target.appLink, target.webLink].compactMap { $0 }
         #endif
         tryOpen(urls) { failedApp = "ESPN" }
     }

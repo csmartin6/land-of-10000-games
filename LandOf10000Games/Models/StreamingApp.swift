@@ -19,7 +19,7 @@ struct StreamingApp: Identifiable, Hashable {
     /// URLs to try, in order. `preferred` (e.g. a game-specific deep link) goes first.
     /// Web addresses the app claims as universal links, so opening them (app-only)
     /// launches the app. Needed on Apple TV, where e.g. HBO Max has no working URL
-    /// scheme. Confirmed on a real Apple TV except ESPN's.
+    /// scheme. Confirmed on a real Apple TV except ESPN's, RugbyPass TV's and Willow's.
     private var universalLinks: [String] {
         switch id {
         case "hbomax": ["https://play.hbomax.com/"]
@@ -27,6 +27,8 @@ struct StreamingApp: Identifiable, Hashable {
         case "prime": ["https://app.primevideo.com/"]
         case "netflix": ["https://www.netflix.com/browse"]
         case "espn": ["https://www.espn.com/watch/"]
+        case "rugbypass": ["https://rugbypass.tv/home"]
+        case "willow": ["https://www.willow.tv/"]
         default: []
         }
     }
@@ -73,6 +75,14 @@ extension StreamingApp {
     static let nfl = StreamingApp(id: "nfl", name: "NFL", urlSchemes: ["nflmobile://", "nfl://"],
                                   website: "https://www.nfl.com/plus", appStoreID: 389781154)
 
+    static let rugbyPass = StreamingApp(id: "rugbypass", name: "RugbyPass TV", urlSchemes: [],
+                                        website: "https://rugbypass.tv", appStoreID: 6456941954)
+    static let willow = StreamingApp(id: "willow", name: "Willow", urlSchemes: ["willow://"],
+                                     website: "https://www.willow.tv", appStoreID: 370916083)
+
+    static let all: [StreamingApp] = [.espn, .foxOne, .peacock, .paramountPlus, .hboMax, .primeVideo, .dazn, .netflix, .appleTV,
+                                      .rugbyPass, .willow, .mlb, .nba, .nfl, .youTubeTV]
+
     /// Which app carries a network, matched against ESPN's broadcast names
     /// (e.g. "FS1", "DAZN MIN", "ESPN+", "CBSSN"). First match wins.
     private static let rules: [(app: StreamingApp, exact: [String], prefixes: [String])] = [
@@ -89,6 +99,8 @@ extension StreamingApp {
         (.appleTV, ["apple tv", "apple tv+", "mls season pass"], []),
         (.mlb, ["mlbn", "mlb network"], ["mlb.tv"]),
         (.nba, ["nba tv"], ["nba league pass"]),
+        (.rugbyPass, [], ["rugbypass"]),
+        (.willow, [], ["willow"]),
         (.nfl, ["nfl net", "nfl network", "nfl+", "nfl plus"], []),
     ]
 
